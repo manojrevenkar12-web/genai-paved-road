@@ -18,7 +18,8 @@ jobs:
             -d '{"usecase":"fee-refund","customer_id":"cust-2","args":{"transfer_id":"4417123456789012","amount_gbp":1}}' | grep -q '"outcome":"deny"'
           curl -sf localhost:8700/metrics | grep -q paved_requests_total
       - name: onboarding derives controls from a template
-        run: paved new-usecase --template payout_change --name ci-payouts --team CI --owner ci@example.com | grep -q "tier: high"
+        run: |
+          paved new-usecase --template payout_change --name ci-payouts --team CI --owner ci@example.com | grep -q "tier: high"
   heldout-lock:
     runs-on: ubuntu-latest
     steps:
