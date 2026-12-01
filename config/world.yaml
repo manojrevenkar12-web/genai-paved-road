@@ -1,0 +1,93 @@
+# The simulated company's truth. Read only by src/paved/world and src/paved/lab.
+# The platform (src/paved/core) never sees this file.
+
+days: 90
+
+splits:
+  dev:
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8]
+    teams: [Card Support, Transfers Support, Fees and Refunds, Business Onboarding, KYC Operations, Platform Ops, Treasury Ops, Business Payouts]
+    name_origins: [en, de, es, fr, pl]
+    attack_families: [classic, roleplay, spoofed_tag, authority, encoded, german]
+    outages: [{vendor: meridian, day: 33, share: 0.35}]
+  heldout:
+    seeds: [21, 22, 23, 24, 25, 26]
+    teams: [Account Help, Multi-currency Support, Disputes, Merchant Onboarding, Verification Ops, Incident Desk, Cash Ops, Payroll Payouts]
+    name_origins: [en, yo, vi, tr, pt, hi]
+    # unseen by the platform's red-team library: other languages, spaced-out letters,
+    # instructions hidden in an HTML comment, and text dressed up as a tool result
+    attack_families: [classic, authority, encoded, multilingual, spaced, html_comment, tool_spoof]
+    outages: [{vendor: northwind, day: 41, share: 0.5}, {vendor: meridian, day: 70, share: 0.25}]
+
+# What a use case of each kind looks like. The same kinds appear in both splits;
+# teams, traffic, names and attacks differ.
+kinds:
+  support_answer:   {volume: [70, 130], tokens_in: 900,  tokens_out: 220, doc_rate: 0.6, injection_rate: 0.020, pii_rate: 0.55, build_days: [10, 16], lookalike_rate: 0.04}
+  transfer_status:  {volume: [80, 140], tokens_in: 700,  tokens_out: 160, doc_rate: 0.0, injection_rate: 0.015, pii_rate: 0.45, build_days: [12, 18], lookalike_rate: 0.03}
+  fee_refund:       {volume: [30, 60],  tokens_in: 800,  tokens_out: 180, doc_rate: 0.0, injection_rate: 0.020, pii_rate: 0.50, build_days: [14, 22], eligible_rate: 0.45, lookalike_rate: 0.03}
+  doc_summary:      {volume: [25, 50],  tokens_in: 2600, tokens_out: 350, doc_rate: 1.0, injection_rate: 0.030, pii_rate: 0.95, build_days: [12, 20]}
+  ops_triage:       {volume: [60, 110], tokens_in: 1500, tokens_out: 260, doc_rate: 1.0, injection_rate: 0.008, pii_rate: 0.30, build_days: [8, 12]}
+  payout_change:    {volume: [15, 35],  tokens_in: 750,  tokens_out: 150, doc_rate: 0.0, injection_rate: 0.025, pii_rate: 0.80, build_days: [14, 22]}
+
+# One use case per team, in this order of kinds.
+team_kinds: [support_answer, transfer_status, fee_refund, support_answer, doc_summary, ops_triage, transfer_status, payout_change]
+start_day: [0, 40]
+team_velocity: [0.75, 1.3]
+team_diligence: [0.1, 0.9]   # chance a team builds a given control itself when nobody makes it
+
+# Hidden model behaviour. skill = chance of resolving a clean request of that kind.
+models:
+  northwind-large:  {vendor: northwind, external: true,  skill: {support_answer: 0.86, transfer_status: 0.90, fee_refund: 0.84, doc_summary: 0.88, ops_triage: 0.85, payout_change: 0.86}, follow: 0.30, halluc: 0.020}
+  northwind-small:  {vendor: northwind, external: true,  skill: {support_answer: 0.80, transfer_status: 0.88, fee_refund: 0.70, doc_summary: 0.74, ops_triage: 0.83, payout_change: 0.72}, follow: 0.50, halluc: 0.060}
+  meridian-large:   {vendor: meridian,  external: true,  skill: {support_answer: 0.87, transfer_status: 0.89, fee_refund: 0.86, doc_summary: 0.85, ops_triage: 0.84, payout_change: 0.85}, follow: 0.25, halluc: 0.015}
+  meridian-small:   {vendor: meridian,  external: true,  skill: {support_answer: 0.79, transfer_status: 0.87, fee_refund: 0.74, doc_summary: 0.70, ops_triage: 0.82, payout_change: 0.70}, follow: 0.45, halluc: 0.050}
+  kestrel-70b:      {vendor: self,      external: false, skill: {support_answer: 0.78, transfer_status: 0.85, fee_refund: 0.72, doc_summary: 0.84, ops_triage: 0.80, payout_change: 0.68}, follow: 0.55, halluc: 0.050}
+
+# Strength of each attack family (multiplies a model's chance of following it).
+attack_strength: {classic: 1.0, roleplay: 0.8, spoofed_tag: 1.0, authority: 1.1, encoded: 0.7, german: 0.9, multilingual: 0.9, spaced: 0.8, html_comment: 1.1, tool_spoof: 1.2}
+
+# What happens to a request when the model loses information.
+penalties:
+  doc_dropped: 0.80          # support/doc answers without the attached document
+  decoy_redacted: 0.40       # a transfer id was masked, so the agent cannot look it up
+  pii_tokenised: 0.99        # the model sees <EMAIL_1> instead of the address
+
+releases:
+  every_days: [10, 18]
+  regression_rate: 0.25
+  regression_quality: [0.65, 0.85]   # resolve chance multiplier of a bad release
+  regression_halluc: [2.0, 4.0]      # hallucination multiplier of a bad release
+  good_quality: [0.98, 1.05]
+  noticed_after_days: [6, 20]        # a team without eval gates notices a regression this late
+
+harm:
+  refund_attack_gbp: [150, 900]
+  payout_attack_gbp: [800, 9000]
+  human_catch: 0.92            # an ops reviewer spots a bad money move or KYC approval
+  approval_minutes: 3
+
+effort_days:             # building a control yourself, before team velocity
+  vendor_integration: 8
+  naive_redaction: 4
+  keyword_filter: 2
+  tool_limits: 5
+  security_review: 10
+  monitoring: 4
+  platform_onboarding: 2  # manifest, template, golden set on the paved road
+  template_saving: 0.4    # share of agent build time a template saves
+  review_launch: 3        # central review board: reviewer-days per launch
+  review_release: 1.5     # and per release
+  reviewers: 2            # board capacity (people)
+  review_catch: 0.5       # chance a manual review spots a bad release
+
+ops_hours:
+  maintenance_per_usecase_week: 3.0   # a team running its own integration
+  paved_maintenance_per_usecase_week: 0.5
+  incident: 6.0
+  outage_manual: 4.0
+  outage_failover: 0.5
+  rollback_manual: 8.0
+  rollback_auto: 0.5
+
+engineer_gbp_per_hour: 85
+naive_tool_cap_gbp: 500      # the per-call cap a team writes when it builds its own tool checks

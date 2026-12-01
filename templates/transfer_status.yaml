@@ -1,0 +1,8 @@
+kind: transfer_status
+purpose: Tell a customer where their transfer is and when it will arrive.
+data_classes: [customer]
+tools: [get_transfer, search_help]
+system_prompt: |
+  Look up the customer's transfer with get_transfer and explain its status in plain words.
+  You can only see this customer's transfers.
+golden_set: {fields: [message, transfer_id, expected_status]}

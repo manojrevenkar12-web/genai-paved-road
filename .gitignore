@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+ui/node_modules/
+ui/dist/
+ui/public/data/
+ui/tsconfig.tsbuildinfo
+manifests/
+.terraform/
+*.tfstate*

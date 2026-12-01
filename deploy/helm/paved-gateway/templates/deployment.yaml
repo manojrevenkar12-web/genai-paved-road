@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "paved.name" . }}
+  labels: {{- include "paved.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: {{- include "paved.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paved.selector" . | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8700"
+        prometheus.io/path: /metrics
+    spec:
+      serviceAccountName: {{ include "paved.name" . }}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "paved.selector" . | nindent 14 }}
+      containers:
+        - name: gateway
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{containerPort: 8700, name: http}]
+          env:
+            - {name: PAVED_FROZEN, value: {{ .Values.frozen | quote }}}
+            {{- if .Values.vendor.url }}
+            - {name: PAVED_VENDOR_URL, value: {{ .Values.vendor.url | quote }}}
+            - name: PAVED_VENDOR_KEY
+              valueFrom: {secretKeyRef: {name: {{ .Values.vendor.secretName }}, key: api-key}}
+            {{- end }}
+          readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 5}
+          livenessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 15, failureThreshold: 4}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]

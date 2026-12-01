@@ -1,0 +1,6 @@
+apiVersion: v2
+name: paved-gateway
+description: GenAI gateway, tool registry and chargeback for the paved road
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

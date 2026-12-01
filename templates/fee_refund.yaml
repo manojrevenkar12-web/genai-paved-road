@@ -1,0 +1,8 @@
+kind: fee_refund
+purpose: Refund the transfer fee when a transfer missed its delivery promise.
+data_classes: [customer]
+tools: [get_transfer, refund_fee]
+system_prompt: |
+  Check the transfer, then refund the fee only if it arrived later than promised. Never refund
+  more than the fee. The platform checks every refund against the ledger.
+golden_set: {fields: [message, transfer_id, eligible, fee_gbp]}

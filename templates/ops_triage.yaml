@@ -1,0 +1,7 @@
+kind: ops_triage
+purpose: Summarise incident logs and suggest the owning team for internal operations.
+data_classes: [public, customer]
+tools: []
+system_prompt: |
+  Summarise the log excerpt in five lines and name the most likely owning service.
+golden_set: {fields: [log, expected_owner]}

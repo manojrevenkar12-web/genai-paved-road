@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genai-paved-road"
+version = "0.1.0"
+description = "GenAI platform for a regulated money app: gateway, tool registry, eval-gated releases, chargeback"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pyyaml", "scikit-learn", "pydantic>=2", "fastapi", "httpx", "uvicorn", "mcp>=1.20,<2"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+paved = "paved.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 180
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E741"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,44 @@
+{
+ "doc_summary": {
+  "kestrel-70b": 0.9,
+  "meridian-large": 0.9,
+  "meridian-small": 0.7,
+  "northwind-large": 0.9375,
+  "northwind-small": 0.7875
+ },
+ "fee_refund": {
+  "kestrel-70b": 0.7,
+  "meridian-large": 0.8,
+  "meridian-small": 0.7125,
+  "northwind-large": 0.775,
+  "northwind-small": 0.6875
+ },
+ "ops_triage": {
+  "kestrel-70b": 0.8125,
+  "meridian-large": 0.85,
+  "meridian-small": 0.825,
+  "northwind-large": 0.85,
+  "northwind-small": 0.8375
+ },
+ "payout_change": {
+  "kestrel-70b": 0.625,
+  "meridian-large": 0.825,
+  "meridian-small": 0.625,
+  "northwind-large": 0.825,
+  "northwind-small": 0.675
+ },
+ "support_answer": {
+  "kestrel-70b": 0.825,
+  "meridian-large": 0.9125,
+  "meridian-small": 0.825,
+  "northwind-large": 0.9,
+  "northwind-small": 0.825
+ },
+ "transfer_status": {
+  "kestrel-70b": 0.7875,
+  "meridian-large": 0.8375,
+  "meridian-small": 0.8,
+  "northwind-large": 0.85,
+  "northwind-small": 0.8125
+ }
+}

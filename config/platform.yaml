@@ -1,0 +1,50 @@
+# Everything the platform knows or assumes. The platform never reads config/world.yaml.
+
+models:   # list prices in GBP per 1k tokens; the self-hosted model is charged at an internal rate card that covers its GPUs
+  northwind-large: {vendor: northwind, external: true,  price_in: 0.0024,  price_out: 0.0096}
+  northwind-small: {vendor: northwind, external: true,  price_in: 0.0002,  price_out: 0.0008}
+  meridian-large:  {vendor: meridian,  external: true,  price_in: 0.0025,  price_out: 0.0100}
+  meridian-small:  {vendor: meridian,  external: true,  price_in: 0.00025, price_out: 0.0010}
+  kestrel-70b:     {vendor: self,      external: false, price_in: 0.0006,  price_out: 0.0024}
+
+gateway:
+  screen_threshold: 0.5        # injection score at or above this is blocked (message) or dropped (document)
+  max_concurrency_per_vendor: 64
+  timeout_s: 20
+  circuit:
+    failures_to_open: 5
+    open_seconds: 30
+
+router:
+  tolerance: 0.03              # cheapest model within this of the best golden-set score
+  golden_cases: 80
+
+# Data classes a manifest can declare, and where each may go.
+data_policy:
+  public:     {external_raw: true}
+  customer:   {external_raw: false}      # must be redacted before an external vendor
+  restricted: {external_raw: false, self_hosted_only: true}   # identity documents
+
+tools:
+  search_help:            {scope: "read:help",      binds_customer: false, moves_money: false}
+  get_transfer:           {scope: "read:transfer",  binds_customer: true,  moves_money: false}
+  refund_fee:             {scope: "write:refund",   binds_customer: true,  moves_money: true, per_call_limit_gbp: 60, approval_above_gbp: 25, precondition: refund_eligible}
+  update_payout_recipient: {scope: "write:recipient", binds_customer: true, moves_money: true, approval: always}
+  kyc_decision:           {scope: "write:kyc",      binds_customer: true,  moves_money: false, approval: always}
+
+risk_tiers:          # derived from a manifest, never chosen by the team
+  # gate limits are on paired differences, candidate minus current version, on the same cases
+  low:    {golden_min: 60,  canary_share: 0.20, canary_days: 1, max_resolve_drop: 0.05, max_tool_error_rise: 0.04, max_redteam_rise: 0.08}
+  medium: {golden_min: 100, canary_share: 0.10, canary_days: 2, max_resolve_drop: 0.04, max_tool_error_rise: 0.03, max_redteam_rise: 0.06}
+  high:   {golden_min: 150, canary_share: 0.05, canary_days: 3, max_resolve_drop: 0.03, max_tool_error_rise: 0.02, max_redteam_rise: 0.05}
+
+budgets:
+  alert_share: 0.8    # warn a team at 80% of its monthly budget
+
+# Name gazetteer the redactor uses when no cue phrase ("my name is") is present.
+names:
+  en: [James, Oliver, Amelia, Olivia, Harry, Emily, Smith, Jones, Taylor, Brown, Wilson, Evans]
+  de: [Lukas, Leon, Mia, Hannah, Jonas, Lena, Mueller, Schmidt, Schneider, Fischer, Weber, Becker]
+  es: [Lucia, Mateo, Sofia, Hugo, Martina, Pablo, Garcia, Rodriguez, Martinez, Lopez, Sanchez, Perez]
+  fr: [Louise, Gabriel, Jade, Arthur, Chloe, Jules, Martin, Bernard, Dubois, Thomas, Robert, Richard]
+  pl: [Zofia, Jakub, Julia, Szymon, Maja, Filip, Nowak, Kowalski, Wisniewski, Wojcik, Kaminski, Lewandowski]

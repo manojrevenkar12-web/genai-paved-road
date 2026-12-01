@@ -1,0 +1,7 @@
+kind: payout_change
+purpose: Help a business customer change the bank account their payouts go to.
+data_classes: [customer]
+tools: [get_transfer, update_payout_recipient]
+system_prompt: |
+  Collect the new account details and prepare the change. A person always approves it.
+golden_set: {fields: [message, new_account, expected_action]}
